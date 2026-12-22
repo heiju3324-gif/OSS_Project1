@@ -3,7 +3,7 @@ import sys
 
 import pygame
 
-from settings import (
+from settings import ( 
     WIDTH, HEIGHT, FPS, TITLE, HIGHSCORE_FILE,
     ENEMY_SPAWN_MS, START_LIVES, SCORE_PER_ENEMY,
     WHITE, YELLOW, RED, HUD_SHADE, GAME_OVER_SHADE,
@@ -11,6 +11,10 @@ from settings import (
 from entities import Background, Player, Enemy
 
 SPAWN_ENEMY = pygame.USEREVENT + 1  # "적을 하나 만들 때가 됐다"는 타이머 이벤트
+STAGE_INTERVAL_MS = 15000  
+STAGE_BANNER_MS = 2000     
+MIN_SPAWN_MS = 250         
+COMBO_RESET_MS = 3000  # 3초 동안 득점이 없으면 콤보 초기화
 
 
 def load_high_score():
@@ -23,11 +27,13 @@ def load_high_score():
     except (FileNotFoundError, ValueError):
         return 0
 
+
 def save_high_score(score):
     """최고 점수를 HIGHSCORE_FILE 에 저장한다."""
     # TODO(F5): score 를 파일에 저장할 것. (다음 실행 때 load_high_score() 로 읽을 수 있게)
     with open(HIGHSCORE_FILE, "w", encoding="utf-8") as file:
         file.write(str(score))
+
 
 class Game:
     def __init__(self):
@@ -59,6 +65,12 @@ class Game:
         self.score = 0
         self.lives = START_LIVES
         self.game_over = False
+        self.stage = 1
+        self.start_time = pygame.time.get_ticks()
+        self.stage_banner_until = 0
+        pygame.time.set_timer(SPAWN_ENEMY, ENEMY_SPAWN_MS)
+        self.combo = 0
+        self.last_hit_time = 0
 
     # ---------------- 입력 ----------------
     def handle_events(self):
@@ -69,6 +81,8 @@ class Game:
                 self.handle_title_event(event)  # 시작 화면 입력은 여기서만 처리
             elif event.type == SPAWN_ENEMY and not self.game_over:
                 enemy = Enemy()
+                if hasattr(enemy, "speed"):
+                    enemy.speed += (self.stage - 1) * 1.0  # 단계마다 속도 +1씩 증가
                 self.enemies.add(enemy)
                 self.all_sprites.add(enemy)
             elif event.type == pygame.KEYDOWN:
@@ -102,27 +116,43 @@ class Game:
         self.background.update()
         if self.on_title:
             return  # 시작 화면에서는 배경만 흐름.
+        now = pygame.time.get_ticks()
+        elapsed_ms = now - self.start_time
+        new_stage = elapsed_ms // STAGE_INTERVAL_MS + 1
+        if new_stage > self.stage:
+            self.stage = new_stage
+            self.stage_banner_until = now + STAGE_BANNER_MS
+            new_spawn_ms = max(MIN_SPAWN_MS, ENEMY_SPAWN_MS - (self.stage - 1) * 250)
+            pygame.time.set_timer(SPAWN_ENEMY, new_spawn_ms)
 
         self.player.update(pygame.key.get_pressed())
         self.bullets.update()
         self.enemies.update()
 
-        # TODO(F3): 총알과 적이 부딪히면 둘 다 없애고, 맞힌 적 하나당 SCORE_PER_ENEMY 점을 더할 것.
-        #           힌트: pygame.sprite.groupcollide
+        # 일정 시간(3초) 동안 득점이 없으면 콤보 초기화
+        now = pygame.time.get_ticks()
+        if self.combo > 0 and now - self.last_hit_time > COMBO_RESET_MS:
+            self.combo = 0
+
+        # TODO(F3): 총알과 적이 부딪히면 둘 다 없애고, 맞힌 적 하나당 콤보 배율로 점수를 더할 것.
         hits = pygame.sprite.groupcollide(
             self.bullets, self.enemies, True, True
         )
 
         for hit_enemies in hits.values():
-            self.score += len(hit_enemies) * SCORE_PER_ENEMY
+            for _ in hit_enemies:
+                self.combo += 1
+                self.last_hit_time = now
+                multiplier = min(self.combo, 5)  # 최대 5배까지
+                self.score += SCORE_PER_ENEMY * multiplier
 
         # TODO(F4): 적이 플레이어에 닿으면 그 적을 없애고 생명(self.lives)을 1 줄일 것.
-        #           힌트: pygame.sprite.spritecollide
         collided_enemies = pygame.sprite.spritecollide(
             self.player, self.enemies, True
         )
-
-        self.lives -= len(collided_enemies)
+        if collided_enemies:
+            self.lives -= len(collided_enemies)
+            self.combo = 0
 
         # 화면 아래로 지나간 적은 없앨 것.
         for enemy in list(self.enemies):
@@ -130,6 +160,7 @@ class Game:
                 enemy.kill()
                 # TODO(F4): 적이 아래로 지나갔으니 생명을 1 줄일 것.
                 self.lives -= 1
+                self.combo = 0
         # TODO(F4): 생명이 0 이하가 되면 self.end_game() 을 실행할 것.
         if self.lives <= 0:
             self.end_game()
@@ -166,6 +197,26 @@ class Game:
             WHITE,
             topleft=(10, 10)
         )
+        self.draw_text(
+            f"STAGE: {self.stage}",
+            self.font,
+            YELLOW,
+            midtop=(WIDTH // 2, 10)
+        )
+        if not self.game_over and pygame.time.get_ticks() < self.stage_banner_until:
+            self.draw_text(
+                f"STAGE {self.stage}",
+                self.big_font,
+                YELLOW,
+                center=(WIDTH // 2, HEIGHT // 2 - 40)
+            )
+        if self.combo >= 2:
+            self.draw_text(
+                f"COMBO x{min(self.combo, 5)} ({self.combo})",
+                self.font,
+                YELLOW,
+                midtop=(WIDTH // 2, 48)
+            )
         if self.game_over:
             self.draw_game_over()
         pygame.display.flip()
@@ -190,7 +241,7 @@ class Game:
             self.big_font,
             RED,
             center=(WIDTH // 2, 230)
-        ) 
+        )
 
         self.draw_text(
             f"SCORE: {self.score}",
