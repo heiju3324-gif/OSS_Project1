@@ -4,11 +4,10 @@ import sys
 import pygame
 MAX_COMBO_MULTIPLIER = 5
 
-<<<<<<< HEAD
+
 STAGE_SPAWN_STEP_MS = 250
 
-=======
->>>>>>> upstream/main
+
 from settings import ( 
     WIDTH, HEIGHT, FPS, TITLE, HIGHSCORE_FILE,
     ENEMY_SPAWN_MS, START_LIVES, SCORE_PER_ENEMY,
@@ -17,12 +16,9 @@ from settings import (
 from entities import Background, Player, Enemy
 
 SPAWN_ENEMY = pygame.USEREVENT + 1  # "적을 하나 만들 때가 됐다"는 타이머 이벤트
-HEAD
 STAGE_INTERVAL_MS = 15000  
 STAGE_BANNER_MS = 2000     
 MIN_SPAWN_MS = 250         
-
-upstream/main
 COMBO_RESET_MS = 3000  # 3초 동안 득점이 없으면 콤보 초기화
 
 
@@ -74,13 +70,11 @@ class Game:
         self.score = 0
         self.lives = START_LIVES
         self.game_over = False
-<<<<<<< HEAD
         self.stage = 1
         self.start_time = pygame.time.get_ticks()
         self.stage_banner_until = 0
         pygame.time.set_timer(SPAWN_ENEMY, ENEMY_SPAWN_MS)
-=======
->>>>>>> upstream/main
+
         self.combo = 0
         self.last_hit_time = 0
 
@@ -155,11 +149,7 @@ class Game:
             for _ in hit_enemies:
                 self.combo += 1
                 self.last_hit_time = now
-<<<<<<< HEAD
-                multiplier = min(self.combo, 5)  # 최대 5배까지
-=======
                 multiplier = min(self.combo, MAX_COMBO_MULTIPLIER)  # 최대 5배까지
->>>>>>> upstream/main
                 self.score += SCORE_PER_ENEMY * multiplier
 
         # TODO(F4): 적이 플레이어에 닿으면 그 적을 없애고 생명(self.lives)을 1 줄일 것.
@@ -213,7 +203,7 @@ class Game:
             WHITE,
             topleft=(10, 10)
         )
-<<<<<<< HEAD
+
         self.draw_text(
             f"STAGE: {self.stage}",
             self.font,
@@ -233,14 +223,6 @@ class Game:
                 self.font,
                 YELLOW,
                 midtop=(WIDTH // 2, 48)
-=======
-        if self.combo >= 2:
-            self.draw_text(
-                f"COMBO x{min(self.combo, MAX_COMBO_MULTIPLIER)} ({self.combo})",
-                self.font,
-                YELLOW,
-                midtop=(WIDTH // 2, 10)
->>>>>>> upstream/main
             )
         if self.game_over:
             self.draw_game_over()
