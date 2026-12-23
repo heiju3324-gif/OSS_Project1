@@ -2,6 +2,7 @@
 import sys
 
 import pygame
+MAX_COMBO_MULTIPLIER = 5
 
 from settings import ( 
     WIDTH, HEIGHT, FPS, TITLE, HIGHSCORE_FILE,
@@ -126,7 +127,7 @@ class Game:
             for _ in hit_enemies:
                 self.combo += 1
                 self.last_hit_time = now
-                multiplier = min(self.combo, 5)  # 최대 5배까지
+                multiplier = min(self.combo, MAX_COMBO_MULTIPLIER)  # 최대 5배까지
                 self.score += SCORE_PER_ENEMY * multiplier
 
         # TODO(F4): 적이 플레이어에 닿으면 그 적을 없애고 생명(self.lives)을 1 줄일 것.
@@ -182,7 +183,7 @@ class Game:
         )
         if self.combo >= 2:
             self.draw_text(
-                f"COMBO x{min(self.combo, 5)} ({self.combo})",
+                f"COMBO x{min(self.combo, MAX_COMBO_MULTIPLIER)} ({self.combo})",
                 self.font,
                 YELLOW,
                 midtop=(WIDTH // 2, 10)
