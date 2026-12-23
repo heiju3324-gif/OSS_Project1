@@ -3,6 +3,8 @@ import sys
 
 import pygame
 
+STAGE_SPAWN_STEP_MS = 250
+
 from settings import ( 
     WIDTH, HEIGHT, FPS, TITLE, HIGHSCORE_FILE,
     ENEMY_SPAWN_MS, START_LIVES, SCORE_PER_ENEMY,
@@ -122,7 +124,7 @@ class Game:
         if new_stage > self.stage:
             self.stage = new_stage
             self.stage_banner_until = now + STAGE_BANNER_MS
-            new_spawn_ms = max(MIN_SPAWN_MS, ENEMY_SPAWN_MS - (self.stage - 1) * 250)
+            new_spawn_ms = max(MIN_SPAWN_MS, ENEMY_SPAWN_MS - (self.stage - 1) * STAGE_SPAWN_STEP_MS)
             pygame.time.set_timer(SPAWN_ENEMY, new_spawn_ms)
 
         self.player.update(pygame.key.get_pressed())
